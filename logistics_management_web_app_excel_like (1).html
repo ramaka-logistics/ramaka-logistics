@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ramaka Logistics System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+  <h1 class="text-3xl font-bold mb-6">Ramaka Logistics Management System</h1>
+
+  <!-- Login -->
+  <div id="loginSection" class="bg-white p-4 rounded-2xl shadow mb-6">
+    <h2 class="text-xl font-semibold mb-2">Login</h2>
+    <input id="username" placeholder="Username" class="border p-2 mr-2">
+    <input id="password" type="password" placeholder="Password" class="border p-2 mr-2">
+    <button onclick="login()" class="bg-black text-white px-4 py-2 rounded">Login</button>
+  </div>
+
+  <div id="app" style="display:none">
+
+  <!-- Stock -->
+  <div class="bg-white p-4 rounded-2xl shadow mb-6">
+    <h2 class="text-xl font-semibold mb-2">Stock</h2>
+    <input id="stockName" placeholder="Item" class="border p-2 mr-2">
+    <input id="stockQty" type="number" placeholder="Qty" class="border p-2 mr-2">
+    <button onclick="addStock()" class="bg-blue-500 text-white px-4 py-2 rounded">Add</button>
+    <button onclick="exportData('stocks')" class="ml-2 bg-gray-700 text-white px-4 py-2 rounded">Export</button>
+    <table class="w-full mt-4 border">
+      <thead><tr><th>Name</th><th>Qty</th></tr></thead>
+      <tbody id="stockTable"></tbody>
+    </table>
+  </div>
+
+  <!-- Drivers -->
+  <div class="bg-white p-4 rounded-2xl shadow mb-6">
+    <h2 class="text-xl font-semibold mb-2">Drivers</h2>
+    <input id="driverName" placeholder="Name" class="border p-2 mr-2">
+    <input id="driverPhone" placeholder="Phone" class="border p-2 mr-2">
+    <button onclick="addDriver()" class="bg-green-500 text-white px-4 py-2 rounded">Add</button>
+    <button onclick="exportData('drivers')" class="ml-2 bg-gray-700 text-white px-4 py-2 rounded">Export</button>
+    <table class="w-full mt-4 border">
+      <thead><tr><th>Name</th><th>Phone</th></tr></thead>
+      <tbody id="driverTable"></tbody>
+    </table>
+  </div>
+
+  <!-- Assignments -->
+  <div class="bg-white p-4 rounded-2xl shadow mb-6">
+    <h2 class="text-xl font-semibold mb-2">Delivery Assignments</h2>
+    <input id="assignItem" placeholder="Item" class="border p-2 mr-2">
+    <input id="assignDriver" placeholder="Driver" class="border p-2 mr-2">
+    <select id="status" class="border p-2 mr-2">
+      <option>Pending</option>
+      <option>In Transit</option>
+      <option>Delivered</option>
+    </select>
+    <button onclick="addAssignment()" class="bg-purple-500 text-white px-4 py-2 rounded">Assign</button>
+    <table class="w-full mt-4 border">
+      <thead><tr><th>Item</th><th>Driver</th><th>Status</th></tr></thead>
+      <tbody id="assignTable"></tbody>
+    </table>
+  </div>
+
+  <!-- Activity -->
+  <div class="bg-white p-4 rounded-2xl shadow">
+    <h2 class="text-xl font-semibold mb-2">Activity Log</h2>
+    <input id="activity" placeholder="Activity" class="border p-2 mr-2 w-1/2">
+    <button onclick="addActivity()" class="bg-orange-500 text-white px-4 py-2 rounded">Add</button>
+    <ul id="activityList" class="mt-4 list-disc pl-6"></ul>
+  </div>
+
+  </div>
+
+<script>
+let stocks = JSON.parse(localStorage.getItem('stocks')) || [];
+let drivers = JSON.parse(localStorage.getItem('drivers')) || [];
+let assignments = JSON.parse(localStorage.getItem('assignments')) || [];
+let activities = JSON.parse(localStorage.getItem('activities')) || [];
+
+function login(){
+  const u=document.getElementById('username').value;
+  const p=document.getElementById('password').value;
+  if(u==='admin' && p==='1234'){
+    document.getElementById('loginSection').style.display='none';
+    document.getElementById('app').style.display='block';
+    renderAll();
+  } else alert('Invalid login');
+}
+
+function save(){
+  localStorage.setItem('stocks',JSON.stringify(stocks));
+  localStorage.setItem('drivers',JSON.stringify(drivers));
+  localStorage.setItem('assignments',JSON.stringify(assignments));
+  localStorage.setItem('activities',JSON.stringify(activities));
+}
+
+function addStock(){
+  stocks.push({name:stockName.value,qty:stockQty.value});
+  save(); renderStocks();
+}
+
+function addDriver(){
+  drivers.push({name:driverName.value,phone:driverPhone.value});
+  save(); renderDrivers();
+}
+
+function addAssignment(){
+  assignments.push({item:assignItem.value,driver:assignDriver.value,status:status.value});
+  save(); renderAssignments();
+}
+
+function addActivity(){
+  activities.push(activity.value);
+  save(); renderActivities();
+}
+
+function renderStocks(){
+  stockTable.innerHTML=stocks.map(s=>`<tr><td>${s.name}</td><td>${s.qty}</td></tr>`).join('');
+}
+
+function renderDrivers(){
+  driverTable.innerHTML=drivers.map(d=>`<tr><td>${d.name}</td><td>${d.phone}</td></tr>`).join('');
+}
+
+function renderAssignments(){
+  assignTable.innerHTML=assignments.map(a=>`<tr><td>${a.item}</td><td>${a.driver}</td><td>${a.status}</td></tr>`).join('');
+}
+
+function renderActivities(){
+  activityList.innerHTML=activities.map(a=>`<li>${a}</li>`).join('');
+}
+
+function renderAll(){
+  renderStocks(); renderDrivers(); renderAssignments(); renderActivities();
+}
+
+function exportData(type){
+  let data=[];
+  if(type==='stocks') data=stocks;
+  if(type==='drivers') data=drivers;
+  let csv = Object.keys(data[0]||{}).join(',')+'\n'+data.map(o=>Object.values(o).join(',')).join('\n');
+  let blob=new Blob([csv],{type:'text/csv'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=type+'.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
